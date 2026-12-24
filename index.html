@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SueAnne's PT Exercises</title>
+<style>
+  :root {
+    --bg: #f5f0eb;
+    --card: #ffffff;
+    --accent: #5b8a72;
+    --accent-light: #e8f0ec;
+    --text: #2d2d2d;
+    --text-light: #6b6b6b;
+    --done: #4a9e6e;
+    --border: #e0d8d0;
+    --timer-bg: #fff8f0;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 0 16px 100px;
+    -webkit-text-size-adjust: 100%;
+  }
+  .header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);
+    padding: 20px 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .header h1 {
+    font-size: 22px; font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .header .subtitle { font-size: 13px; color: var(--text-light); }
+  .progress-bar {
+    margin-top: 10px; background: var(--border);
+    border-radius: 10px; height: 8px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--done);
+    border-radius: 10px; transition: width 0.4s ease;
+  }
+  .progress-text { font-size: 12px; color: var(--text-light); margin-top: 4px; text-align: right; }
+  .date-nav {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; margin-bottom: 16px;
+  }
+  .date-nav button {
+    background: none; border: none; font-size: 20px;
+    color: var(--accent); cursor: pointer; padding: 4px 8px; border-radius: 8px;
+  }
+  .date-nav button:active { background: var(--accent-light); }
+  .date-nav button:disabled { color: #ccc; }
+  .date-nav .date-label { font-size: 15px; font-weight: 600; min-width: 140px; text-align: center; }
+  .exercise-card {
+    background: var(--card); border-radius: 14px; padding: 16px;
+    margin-bottom: 12px; box-shadow: var(--shadow);
+    border: 2px solid transparent; transition: border-color 0.3s, opacity 0.3s;
+  }
+  .exercise-card.completed { border-color: var(--done); opacity: 0.75; }
+  .exercise-card.completed .card-header h2 { text-decoration: line-through; color: var(--text-light); }
+  .card-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .card-header .check-btn {
+    flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid var(--border); background: white; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: transparent; transition: all 0.2s; margin-top: 2px;
+  }
+  .card-header .check-btn.checked { background: var(--done); border-color: var(--done); color: white; }
+  .card-header h2 { font-size: 16px; font-weight: 600; line-height: 1.3; transition: all 0.3s; }
+  .card-header .badge {
+    font-size: 11px; background: var(--accent-light); color: var(--accent);
+    padding: 2px 8px; border-radius: 10px; font-weight: 600;
+    white-space: nowrap; margin-left: auto; flex-shrink: 0;
+  }
+  .rx-line {
+    display: flex; gap: 12px; font-size: 13px; color: var(--text-light);
+    margin-bottom: 10px; padding-left: 44px;
+  }
+  .rx-line span { font-weight: 500; }
+  .directions {
+    font-size: 13px; color: var(--text-light); line-height: 1.5;
+    padding-left: 44px; margin-bottom: 10px;
+  }
+  .directions .note { color: var(--accent); font-weight: 600; font-style: italic; }
+  .anim-container {
+    margin: 8px 0 10px 44px; background: #faf8f5; border-radius: 12px;
+    padding: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .anim-container svg { display: block; width: 100%; height: auto; }
+  @media (max-width: 420px) {
+    body { padding: 0 10px 100px; }
+    .header h1 { font-size: 20px; }
+    .card-header h2 { font-size: 15px; }
+    .card-header .check-btn { width: 36px; height: 36px; font-size: 20px; }
+    .rx-line, .directions, .details-toggle, .set-tracker { padding-left: 0; }
+    .timer-section { margin-left: 0; }
+    .anim-container { margin-left: 0; }
+    .set-dot { width: 36px; height: 36px; font-size: 14px; }
+    .timer-btn { padding: 10px 20px; font-size: 15px; }
+    .timer-display { font-size: 32px; }
+    .details-toggle { font-size: 14px; padding: 8px 0; }
+    .rx-line { font-size: 14px; }
+    .directions { font-size: 14px; }
+    .footer { font-size: 11px; }
+  }
+  .details-toggle {
+    background: none; border: none; color: var(--accent);
+    font-size: 13px; cursor: pointer; padding: 4px 0;
+    padding-left: 44px; font-weight: 500;
+  }
+  .details-content { display: none; }
+  .details-content.open { display: block; }
+  .timer-section {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; background: var(--timer-bg);
+    border-radius: 10px; margin-top: 10px; margin-left: 44px;
+  }
+  .timer-display {
+    font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums;
+    min-width: 50px; text-align: center; color: var(--accent);
+  }
+  .timer-label { font-size: 12px; color: var(--text-light); flex: 1; }
+  .timer-btn {
+    padding: 8px 16px; border-radius: 20px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .timer-btn.start { background: var(--accent); color: white; }
+  .timer-btn.start:active { transform: scale(0.95); }
+  .timer-btn.stop { background: #e74c3c; color: white; }
+  .set-tracker {
+    display: flex; gap: 6px; padding-left: 44px; margin-top: 8px; align-items: center;
+  }
+  .set-tracker .label { font-size: 12px; color: var(--text-light); margin-right: 4px; }
+  .set-dot {
+    width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border);
+    background: white; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; font-size: 12px; font-weight: 600;
+    color: var(--text-light); transition: all 0.2s;
+  }
+  .set-dot.filled { background: var(--accent); border-color: var(--accent); color: white; }
+  .footer {
+    position: fixed; bottom: 0; left: 0; right: 0; background: white;
+    border-top: 1px solid var(--border); padding: 12px 16px;
+    text-align: center; font-size: 12px; color: var(--text-light); z-index: 10;
+  }
+  .footer .reset-btn {
+    background: none; border: none; color: var(--accent);
+    font-weight: 600; font-size: 13px; cursor: pointer; margin-left: 12px;
+  }
+  .celebration {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(91, 138, 114, 0.95); z-index: 100;
+    flex-direction: column; align-items: center; justify-content: center; color: white;
+  }
+  .celebration.show { display: flex; }
+  .celebration .emoji { font-size: 64px; margin-bottom: 16px; }
+  .celebration h2 { font-size: 28px; margin-bottom: 8px; }
+  .celebration p { font-size: 16px; opacity: 0.9; }
+  .celebration button {
+    margin-top: 24px; padding: 12px 32px; border-radius: 25px;
+    border: 2px solid white; background: transparent; color: white;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>SueAnne's PT Exercises</h1>
+  <div class="subtitle">Right Knee &bull; Edgewater PT &bull; 7x/week</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-text" id="progressText">0 of 6 complete</div>
+</div>
+<div class="date-nav">
+  <button id="prevDay" onclick="changeDay(-1)">&larr;</button>
+  <div class="date-label" id="dateLabel">Today</div>
+  <button id="nextDay" onclick="changeDay(1)" disabled>&rarr;</button>
+</div>
+<div id="exerciseList"></div>
+<div class="celebration" id="celebration">
+  <div class="emoji">&#127881;</div>
+  <h2>All Done!</h2>
+  <p>Great work today, SueAnne!</p>
+  <button onclick="closeCelebration()">Thanks!</button>
+</div>
+<div class="footer">
+  Prescribed by Cara at Edgewater PT &bull; 12/23/2026
+  <button class="reset-btn" onclick="resetToday()">Reset Today</button>
+</div>
+<script>
+const ANIM_SVGS = {
+  heel_slides: `<svg viewBox="0 0 220 100" xmlns="http://www.w3.org/2000/svg">
+    <line x1="10" y1="82" x2="210" y2="82" stroke="#d0c8c0" stroke-width="2"/>
+    <line x1="40" y1="40" x2="80" y2="72" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="34" cy="32" r="10" fill="none" stroke="#5b8a72" stroke-width="2.5"/>
+    <circle cx="80" cy="72" r="3" fill="#5b8a72"/>
+    <line x1="80" y1="72" x2="120" y2="80" stroke="#5b8a72" stroke-width="3" stroke-linecap="round">
+      <animate attributeName="x2" values="150;110;150" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="80;60;80" dur="3s" repeatCount="indefinite"/>
+    </line>
+    <line x1="150" y1="80" x2="195" y2="80" stroke="#5b8a72" stroke-width="3" stroke-linecap="round">
+      <animate attributeName="x1" values="150;110;150" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y1" values="80;60;80" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="195;145;195" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="80;80;80" dur="3s" repeatCount="indefinite"/>
+    </line>
+    <circle r="3" fill="#5b8a72">
+      <animate attributeName="cx" values="195;145;195" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="80;80;80" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <line stroke="#c0a070" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.7">
+      <animate attributeName="x1" values="195;145;195" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y1" values="78;78;78" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="60;60;60" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="55;45;55" dur="3s" repeatCount="indefinite"/>
+    </line>
+    <circle r="3" fill="#c0a070" opacity="0.7">
+      <animate attributeName="cx" values="60;60;60" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="55;45;55" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <text x="110" y="97" text-anchor="middle" font-size="9" fill="#999">slide heel in & out</text>
+  </svg>`,
+  heel_prop: `<svg viewBox="0 0 220 100" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="50" width="40" height="6" rx="2" fill="#d0c8c0"/>
+    <line x1="22" y1="56" x2="22" y2="82" stroke="#d0c8c0" stroke-width="2"/>
+    <line x1="58" y1="56" x2="58" y2="82" stroke="#d0c8c0" stroke-width="2"/>
+    <rect x="150" y="50" width="40" height="6" rx="2" fill="#d0c8c0"/>
+    <line x1="152" y1="56" x2="152" y2="82" stroke="#d0c8c0" stroke-width="2"/>
+    <line x1="188" y1="56" x2="188" y2="82" stroke="#d0c8c0" stroke-width="2"/>
+    <line x1="10" y1="82" x2="210" y2="82" stroke="#d0c8c0" stroke-width="2"/>
+    <line x1="40" y1="18" x2="45" y2="48" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="38" cy="10" r="9" fill="none" stroke="#5b8a72" stroke-width="2.5"/>
+    <circle cx="45" cy="48" r="3" fill="#5b8a72"/>
+    <line x1="45" y1="48" x2="100" y2="48" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <line x1="100" y1="48" x2="170" y2="48" stroke="#5b8a72" stroke-width="3" stroke-linecap="round">
+      <animate attributeName="y1" values="48;51;48" dur="4s" repeatCount="indefinite"/>
+    </line>
+    <circle cx="172" cy="48" r="3" fill="#5b8a72"/>
+    <line x1="120" y1="38" x2="120" y2="30" stroke="#e07040" stroke-width="1.5" opacity="0.6">
+      <animate attributeName="y2" values="30;33;30" dur="4s" repeatCount="indefinite"/>
+    </line>
+    <polygon points="117,38 123,38 120,43" fill="#e07040" opacity="0.6">
+      <animate attributeName="points" values="117,38 123,38 120,43;117,41 123,41 120,46;117,38 123,38 120,43" dur="4s" repeatCount="indefinite"/>
+    </polygon>
+    <circle cx="100" cy="48" r="6" fill="none" stroke="#e07040" stroke-width="1" stroke-dasharray="3,2" opacity="0.5">
+      <animate attributeName="r" values="6;8;6" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="48;51;48" dur="4s" repeatCount="indefinite"/>
+    </circle>
+    <text x="110" y="97" text-anchor="middle" font-size="9" fill="#999">gravity stretches knee</text>
+  </svg>`,
+  quad_set: `<svg viewBox="0 0 220 100" xmlns="http://www.w3.org/2000/svg">
+    <line x1="10" y1="82" x2="210" y2="82" stroke="#d0c8c0" stroke-width="2"/>
+    <line x1="30" y1="38" x2="70" y2="68" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="24" cy="30" r="9" fill="none" stroke="#5b8a72" stroke-width="2.5"/>
+    <line x1="50" y1="52" x2="55" y2="72" stroke="#5b8a72" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="70" cy="68" r="3" fill="#5b8a72"/>
+    <line x1="70" y1="68" x2="185" y2="76" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <line x1="185" y1="76" x2="195" y2="73" stroke="#5b8a72" stroke-width="2.5" stroke-linecap="round"/>
+    <g>
+      <line x1="130" y1="62" x2="130" y2="68" stroke="#e07040" stroke-width="2">
+        <animate attributeName="y2" values="68;72;68" dur="2.5s" repeatCount="indefinite"/>
+      </line>
+      <polygon points="127,68 133,68 130,73" fill="#e07040">
+        <animate attributeName="points" values="127,68 133,68 130,73;127,72 133,72 130,77;127,68 133,68 130,73" dur="2.5s" repeatCount="indefinite"/>
+      </polygon>
+    </g>
+    <ellipse cx="120" cy="72" rx="22" ry="5" fill="#5b8a72" opacity="0.15">
+      <animate attributeName="opacity" values="0.15;0.35;0.15" dur="2.5s" repeatCount="indefinite"/>
+    </ellipse>
+    <line x1="125" y1="74" x2="125" y2="80" stroke="#e07040" stroke-width="1" stroke-dasharray="2,2" opacity="0.5">
+      <animate attributeName="y1" values="74;76;74" dur="2.5s" repeatCount="indefinite"/>
+    </line>
+    <text x="130" y="97" text-anchor="middle" font-size="9" fill="#999">push knee down & hold</text>
+  </svg>`,
+  slr: `<svg viewBox="0 0 220 100" xmlns="http://www.w3.org/2000/svg">
+    <line x1="10" y1="78" x2="210" y2="78" stroke="#d0c8c0" stroke-width="2"/>
+    <line x1="20" y1="72" x2="70" y2="72" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="14" cy="68" r="8" fill="none" stroke="#5b8a72" stroke-width="2.5"/>
+    <circle cx="70" cy="72" r="3" fill="#5b8a72"/>
+    <line x1="70" y1="72" x2="90" y2="52" stroke="#999" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="90" y1="52" x2="95" y2="76" stroke="#999" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="70" y1="72" x2="175" y2="72" stroke="#5b8a72" stroke-width="3" stroke-linecap="round">
+      <animate attributeName="x2" values="175;160;175" dur="3.5s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="72;42;72" dur="3.5s" repeatCount="indefinite"/>
+    </line>
+    <circle r="3" fill="#5b8a72">
+      <animate attributeName="cx" values="175;160;175" dur="3.5s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="72;42;72" dur="3.5s" repeatCount="indefinite"/>
+    </circle>
+    <path d="M 175 72 Q 165 35 160 42" fill="none" stroke="#e07040" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+    <line x1="180" y1="68" x2="180" y2="50" stroke="#e07040" stroke-width="1.5" opacity="0.5">
+      <animate attributeName="opacity" values="0.5;0.8;0.5" dur="3.5s" repeatCount="indefinite"/>
+    </line>
+    <polygon points="177,52 183,52 180,47" fill="#e07040" opacity="0.5"/>
+    <text x="130" y="94" text-anchor="middle" font-size="9" fill="#999">lift straight leg & hold</text>
+  </svg>`,
+  hip_abd: `<svg viewBox="0 0 230 110" xmlns="http://www.w3.org/2000/svg">
+    <rect x="10" y="84" width="210" height="4" rx="2" fill="#e8e0d8"/>
+    <circle cx="38" cy="62" r="10" fill="none" stroke="#5b8a72" stroke-width="2.5"/>
+    <line x1="28" y1="62" x2="15" y2="58" stroke="#5b8a72" stroke-width="2" stroke-linecap="round"/>
+    <line x1="48" y1="66" x2="105" y2="68" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="105" cy="68" r="3" fill="#5b8a72"/>
+    <line x1="105" y1="72" x2="135" y2="82" stroke="#999" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="135" y1="82" x2="115" y2="84" stroke="#999" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="105" y1="66" x2="170" y2="66" stroke="#5b8a72" stroke-width="3" stroke-linecap="round">
+      <animate attributeName="y2" values="66;38;66" dur="3s" repeatCount="indefinite"/>
+    </line>
+    <line stroke="#5b8a72" stroke-width="3" stroke-linecap="round">
+      <animate attributeName="x1" values="170;170;170" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y1" values="66;38;66" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="205;205;205" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="66;38;66" dur="3s" repeatCount="indefinite"/>
+    </line>
+    <line stroke="#5b8a72" stroke-width="2" stroke-linecap="round">
+      <animate attributeName="x1" values="205;205;205" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y1" values="66;38;66" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="210;210;210" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="63;35;63" dur="3s" repeatCount="indefinite"/>
+    </line>
+    <g opacity="0.5">
+      <line x1="175" y1="58" x2="175" y2="42" stroke="#e07040" stroke-width="1.5">
+        <animate attributeName="opacity" values="0.3;0.8;0.3" dur="3s" repeatCount="indefinite"/>
+      </line>
+      <polygon points="172,44 178,44 175,38" fill="#e07040">
+        <animate attributeName="opacity" values="0.3;0.8;0.3" dur="3s" repeatCount="indefinite"/>
+      </polygon>
+    </g>
+    <text x="115" y="105" text-anchor="middle" font-size="9" fill="#999">lying on side — raise top leg</text>
+  </svg>`,
+  calf_stretch: `<svg viewBox="0 0 220 100" xmlns="http://www.w3.org/2000/svg">
+    <line x1="10" y1="82" x2="210" y2="82" stroke="#d0c8c0" stroke-width="2"/>
+    <line x1="50" y1="20" x2="55" y2="55" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="48" cy="12" r="9" fill="none" stroke="#5b8a72" stroke-width="2.5"/>
+    <circle cx="55" cy="55" r="3" fill="#5b8a72"/>
+    <line x1="55" y1="55" x2="165" y2="72" stroke="#5b8a72" stroke-width="3" stroke-linecap="round"/>
+    <line x1="165" y1="72" x2="180" y2="68" stroke="#5b8a72" stroke-width="2.5" stroke-linecap="round">
+      <animate attributeName="x2" values="180;175;180" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="68;62;68" dur="4s" repeatCount="indefinite"/>
+    </line>
+    <path d="M 170 70 Q 180 65 175 60" fill="none" stroke="#c0a070" stroke-width="2" stroke-linecap="round">
+      <animate attributeName="d" values="M 170 70 Q 180 65 175 60;M 168 67 Q 178 60 172 55;M 170 70 Q 180 65 175 60" dur="4s" repeatCount="indefinite"/>
+    </path>
+    <line stroke="#c0a070" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.7">
+      <animate attributeName="x1" values="172;170;172" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="y1" values="62;56;62" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="65;60;65" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="40;35;40" dur="4s" repeatCount="indefinite"/>
+    </line>
+    <circle r="3" fill="#c0a070" opacity="0.7">
+      <animate attributeName="cx" values="65;60;65" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="40;35;40" dur="4s" repeatCount="indefinite"/>
+    </circle>
+    <ellipse cx="145" cy="72" rx="18" ry="4" fill="#e07040" opacity="0.12">
+      <animate attributeName="opacity" values="0.12;0.3;0.12" dur="4s" repeatCount="indefinite"/>
+    </ellipse>
+    <text x="120" y="97" text-anchor="middle" font-size="9" fill="#999">pull towel to stretch calf</text>
+  </svg>`
+};
+const EXERCISES = [
+  { id: 'heel_slides', name: 'Heel Slides with Towel & Strap', area: 'Hip & Knee', sets: 3, reps: 10, hold: 5, directions: 'Sitting or lying down: place a small hand towel under your heel. Loop a belt, towel, or bed sheet around your foot and pull your knee into a bend as your foot slides towards your buttock. Hold a gentle stretch, then return.', note: 'Can also do lying down' },
+  { id: 'heel_prop', name: 'Propped Knee Extension (Heel Prop)', area: 'Hip & Knee', sets: null, reps: 3, hold: 30, directions: 'While seated, prop your foot up on another chair. Allow gravity to stretch your knee towards a more straightened position. Hold for 30 seconds.', note: null },
+  { id: 'quad_set', name: 'Quad Set', area: 'Hip & Knee', sets: 3, reps: 10, hold: 5, directions: 'Long sit position. Push your knee down towards the ground \u2014 try to make it as straight as possible \u2014 and hold, then return to starting position.', note: null },
+  { id: 'slr', name: 'Straight Leg Raise (SLR)', area: 'Hip & Knee', sets: 3, reps: 10, hold: 3, directions: 'Lie flat. Non-involved leg bent, involved leg extended. Contract your quads for stability. Exhale slowly, lift your straight leg off the ground. Keep lower back pressed to the floor. Hold, then slowly return. Don\'t forget to breathe.', note: 'Keep knee straight' },
+  { id: 'hip_abd', name: 'Side Lying Hip Abduction', area: 'Hip & Knee', sets: 3, reps: 10, hold: null, directions: 'Lying on your side, slowly raise your top leg to the side. Keep your knee straight and toes pointed forward the entire time. Keep your leg in-line with your body. Bottom leg can be bent to stabilize.', note: 'Keep knee straight' },
+  { id: 'calf_stretch', name: 'Calf Stretch with Towel', area: 'Ankle & Foot', sets: null, reps: 3, hold: 30, directions: 'Seated: hook a towel around the ball of your foot and pull your ankle back until a stretch is felt in your calf or behind the knee. Keep your knee straight during the stretch.', note: 'Towel around ball of foot \u2014 stretch in calf or behind knee. Knee stays straight.' }
+];
+let currentDate = new Date();
+currentDate.setHours(0,0,0,0);
+function dateKey(d) { return d.toISOString().split('T')[0]; }
+function getState(d) {
+  const key = 'pt_' + dateKey(d);
+  try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : {}; } catch(e) { return {}; }
+}
+function saveState(d, state) {
+  const key = 'pt_' + dateKey(d);
+  try { localStorage.setItem(key, JSON.stringify(state)); } catch(e) {}
+}
+let activeTimers = {};
+function startTimer(exId, holdSec) {
+  if (activeTimers[exId]) return;
+  const display = document.getElementById('timer_' + exId);
+  const btn = document.getElementById('tbtn_' + exId);
+  let remaining = holdSec;
+  display.textContent = remaining;
+  btn.textContent = 'Stop'; btn.className = 'timer-btn stop';
+  btn.onclick = () => stopTimer(exId, holdSec);
+  activeTimers[exId] = setInterval(() => {
+    remaining--;
+    display.textContent = remaining;
+    if (remaining <= 0) {
+      stopTimer(exId, holdSec);
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      display.textContent = '\u2713';
+      setTimeout(() => { display.textContent = holdSec; }, 2000);
+    }
+  }, 1000);
+}
+function stopTimer(exId, holdSec) {
+  if (activeTimers[exId]) { clearInterval(activeTimers[exId]); delete activeTimers[exId]; }
+  const btn = document.getElementById('tbtn_' + exId);
+  const display = document.getElementById('timer_' + exId);
+  btn.textContent = 'Start'; btn.className = 'timer-btn start';
+  btn.onclick = () => startTimer(exId, holdSec);
+  if (display.textContent !== '\u2713') display.textContent = holdSec;
+}
+function toggleDetails(exId) {
+  const el = document.getElementById('details_' + exId);
+  const btn = document.getElementById('dtoggle_' + exId);
+  el.classList.toggle('open');
+  btn.textContent = el.classList.contains('open') ? 'Hide directions \u25B2' : 'Show directions \u25BC';
+}
+function toggleSet(exId, setNum) {
+  const state = getState(currentDate);
+  if (!state[exId]) state[exId] = { done: false, sets: 0 };
+  const ex = EXERCISES.find(e => e.id === exId);
+  const totalSets = ex.sets || ex.reps;
+  if (state[exId].sets >= setNum) { state[exId].sets = setNum - 1; } else { state[exId].sets = setNum; }
+  if (state[exId].sets >= totalSets) { state[exId].done = true; } else { state[exId].done = false; }
+  saveState(currentDate, state); render();
+}
+function toggleComplete(exId) {
+  const state = getState(currentDate);
+  if (!state[exId]) state[exId] = { done: false, sets: 0 };
+  state[exId].done = !state[exId].done;
+  const ex = EXERCISES.find(e => e.id === exId);
+  if (state[exId].done) { state[exId].sets = ex.sets || ex.reps; } else { state[exId].sets = 0; }
+  saveState(currentDate, state); render();
+}
+function changeDay(delta) { currentDate = new Date(currentDate.getTime() + delta * 86400000); render(); }
+function formatDate(d) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const yesterday = new Date(today); yesterday.setDate(yesterday.getDate()-1);
+  if (d.getTime() === today.getTime()) return 'Today';
+  if (d.getTime() === yesterday.getTime()) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function resetToday() { if (confirm('Reset all exercises for today?')) { saveState(currentDate, {}); render(); } }
+function closeCelebration() { document.getElementById('celebration').classList.remove('show'); }
+let prevCompleted = 0;
+function render() {
+  const state = getState(currentDate);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const isToday = currentDate.getTime() === today.getTime();
+  document.getElementById('dateLabel').textContent = formatDate(currentDate);
+  document.getElementById('nextDay').disabled = isToday;
+  let completedCount = 0;
+  let html = '';
+  EXERCISES.forEach(ex => {
+    const exState = state[ex.id] || { done: false, sets: 0 };
+    if (exState.done) completedCount++;
+    const totalSets = ex.sets || ex.reps;
+    const rxParts = [];
+    if (ex.sets) rxParts.push('<span>' + ex.sets + ' sets</span>');
+    if (ex.reps) rxParts.push('<span>' + ex.reps + ' reps</span>');
+    if (ex.hold) rxParts.push('<span>' + ex.hold + 's hold</span>');
+    html += '<div class="exercise-card ' + (exState.done ? 'completed' : '') + '">' +
+      '<div class="card-header">' +
+      '<button class="check-btn ' + (exState.done ? 'checked' : '') + '" onclick="toggleComplete(\'' + ex.id + '\')">&#10003;</button>' +
+      '<div><h2>' + ex.name + '</h2></div>' +
+      '<div class="badge">' + ex.area + '</div></div>' +
+      '<div class="rx-line">' + rxParts.join(' &bull; ') + '</div>' +
+      '<div class="anim-container">' + (ANIM_SVGS[ex.id] || '') + '</div>' +
+      '<button class="details-toggle" id="dtoggle_' + ex.id + '" onclick="toggleDetails(\'' + ex.id + '\')">Show directions \u25BC</button>' +
+      '<div class="details-content" id="details_' + ex.id + '">' +
+      '<div class="directions">' + ex.directions + (ex.note ? '<br><span class="note">Note: ' + ex.note + '</span>' : '') + '</div></div>' +
+      '<div class="set-tracker"><span class="label">Sets:</span>';
+    for (let i = 0; i < totalSets; i++) {
+      html += '<button class="set-dot ' + (exState.sets > i ? 'filled' : '') + '" onclick="toggleSet(\'' + ex.id + '\',' + (i+1) + ')">' + (i+1) + '</button>';
+    }
+    html += '</div>';
+    if (ex.hold) {
+      html += '<div class="timer-section"><div class="timer-display" id="timer_' + ex.id + '">' + ex.hold + '</div>' +
+        '<div class="timer-label">sec hold</div>' +
+        '<button class="timer-btn start" id="tbtn_' + ex.id + '" onclick="startTimer(\'' + ex.id + '\',' + ex.hold + ')">Start</button></div>';
+    }
+    html += '</div>';
+  });
+  document.getElementById('exerciseList').innerHTML = html;
+  const pct = Math.round((completedCount / EXERCISES.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = completedCount + ' of ' + EXERCISES.length + ' complete';
+  if (completedCount === EXERCISES.length && prevCompleted < EXERCISES.length && isToday) {
+    document.getElementById('celebration').classList.add('show');
+  }
+  prevCompleted = completedCount;
+}
+render();
+</script>
+</body>
+</html>
